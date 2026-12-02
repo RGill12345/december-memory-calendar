@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b25">
+<title>A Little December Calendar</title>
+<style>
+:root {
+  --pine:#081c19; --pine2:#174536; --cream:#fff7e8; --gold:#f2cb78;
+  --red:#9e3541; --ink:#20352d; --glow:rgba(242,203,120,.45);
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; min-height:100vh; color:var(--cream);
+  font-family: Georgia, "Times New Roman", serif;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(242,203,120,.23), transparent 42%),
+    radial-gradient(ellipse at 10% 80%, rgba(40,105,76,.22), transparent 35%),
+    linear-gradient(145deg,#061512,#12372b 56%,#071a16);
+  overflow-x:hidden;
+  padding:34px 18px 48px;
+}
+.wrap { max-width:980px; margin:0 auto; }
+header { text-align:center; margin:0 auto 28px; }
+.kicker { color:var(--gold); letter-spacing:.28em; text-transform:uppercase; font:600 11px/1.4 Arial,sans-serif; }
+h1 { font-size:clamp(2.2rem,6vw,4.3rem); font-weight:normal; margin:10px 0 8px; letter-spacing:.02em; text-shadow:0 4px 26px rgba(242,203,120,.22); }
+.subtitle { color:#d8e2d7; font:14px/1.6 Arial,sans-serif; margin:0; }
+.rule { width:90px; height:1px; background:var(--gold); margin:22px auto 0; opacity:.8; }
+.calendar {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
+  perspective:1000px;
+}
+.door {
+  position:relative; min-height:118px; border:1px solid rgba(233,189,104,.6);
+  border-radius:8px; background:linear-gradient(145deg,#245744,#12382e);
+  color:#fff4d9; cursor:pointer; overflow:hidden; isolation:isolate;
+  box-shadow:0 9px 22px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.15), inset 0 -5px 12px rgba(0,0,0,.12);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, filter .28s;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;
+  transform-style:preserve-3d;
+}
+.door:nth-child(5n+1) { background:linear-gradient(145deg,#a3424b,#702a36); }
+.door:nth-child(5n+3) { background:linear-gradient(145deg,#b18a46,#75552c); }
+.door:nth-child(7n) { background:linear-gradient(145deg,#315d72,#1b3d50); }
+.door:hover { transform:translateY(-6px) rotateX(5deg) scale(1.025); box-shadow:0 16px 30px rgba(0,0,0,.36),0 0 22px var(--glow); filter:brightness(1.12); }
+.door:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.door.opened { background:linear-gradient(145deg,#f8edcf,#d9c79e); color:#263b31; border-color:#f2cb78; }
+.door.opening { animation:doorBurst .72s cubic-bezier(.16,.8,.25,1) both; z-index:2; }
+@keyframes doorBurst {
+  0% { transform:perspective(700px) rotateY(0) scale(1); filter:brightness(1); }
+  35% { transform:perspective(700px) rotateY(-28deg) scale(1.08); filter:brightness(1.55); box-shadow:0 0 38px rgba(242,203,120,.75); }
+  68% { transform:perspective(700px) rotateY(18deg) scale(1.13); filter:brightness(1.8); }
+  100% { transform:perspective(700px) rotateY(0) scale(1); filter:brightness(1.08); }
+}
+.door.opened::before { content:""; position:absolute; inset:0; border-radius:8px; background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.75) 48%,transparent 72%); transform:translateX(-130%); animation:shine 1s .1s ease-out; pointer-events:none; }
+@keyframes shine { to { transform:translateX(130%); } }
+.door.opened .number { animation:numberPop .48s .12s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes numberPop { from { transform:scale(.4) rotate(-18deg); opacity:.2; } to { transform:scale(1) rotate(0); opacity:1; } }
+.number { font:700 clamp(1.8rem,4vw,2.5rem)/1 Arial,sans-serif; }
+.door-label { font:10px/1 Arial,sans-serif; letter-spacing:.16em; text-transform:uppercase; opacity:.86; }
+.door.opened .door-label { color:#53685b; }
+.door.opened::after { content:"✓"; position:absolute; top:7px; right:10px; color:#477451; font: bold 15px Arial; }
+.sparkle { position:absolute; top:8px; left:10px; color:rgba(255,244,217,.7); font-size:13px; }
+.note { text-align:center; color:#d8e2d7; font:12px/1.6 Arial,sans-serif; margin:20px 0 0; }
+footer { text-align:center; margin-top:34px; color:rgba(255,247,232,.55); font:10px Arial,sans-serif; letter-spacing:.16em; text-transform:uppercase; }
+.modal {
+  display:none; position:fixed; inset:0; z-index:10; padding:20px;
+  background:rgba(3,13,11,.82); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center;
+}
+.modal.show { display:flex; }
+.dialog {
+  width:min(92vw,570px); max-height:92vh; overflow:auto; position:relative;
+  background:var(--cream); color:var(--ink); border:1px solid var(--gold);
+  border-radius:13px; padding:16px; box-shadow:0 25px 80px rgba(0,0,0,.5);
+  animation:pop .42s cubic-bezier(.16,1,.3,1);
+  border:1px solid rgba(242,203,120,.95);
+  box-shadow:0 28px 100px rgba(0,0,0,.62),0 0 55px rgba(242,203,120,.18);
+}
+@keyframes pop { from { opacity:0; transform:scale(.78) translateY(34px) rotate(-2deg); } 65% { opacity:1; transform:scale(1.025) translateY(-4px) rotate(.4deg); } to { opacity:1; transform:scale(1) translateY(0) rotate(0); } }
+.modal.show::before { content:"✦   ✧      ✦      ✧   ✦"; position:absolute; top:9%; left:0; width:100%; text-align:center; color:#f2cb78; font-size:clamp(20px,5vw,42px); letter-spacing:.5em; opacity:0; animation:twinkle 1.4s .15s ease-out forwards; pointer-events:none; }
+@keyframes twinkle { 0% { opacity:0; transform:translateY(25px) scale(.6); } 35% { opacity:1; } 100% { opacity:.65; transform:translateY(-16px) scale(1.1); } }
+.confetti { position:fixed; z-index:20; top:-18px; width:8px; height:13px; border-radius:2px; pointer-events:none; animation:confettiFall var(--fall) linear forwards; }
+@keyframes confettiFall { to { transform:translate3d(var(--drift),110vh,0) rotate(780deg); opacity:.15; } }
+.photo { animation:photoReveal .7s .12s cubic-bezier(.16,1,.3,1) both; }
+@keyframes photoReveal { from { opacity:0; transform:scale(.88) translateY(14px); filter:blur(8px); } to { opacity:1; transform:scale(1) translateY(0); filter:blur(0); } }
+.photo { width:100%; max-height:68vh; object-fit:contain; display:block; border-radius:7px; background:#e9e3d8; }
+.dialog-top { display:flex; align-items:center; justify-content:space-between; padding:2px 2px 12px; }
+.dialog-title { margin:0; font-size:25px; font-weight:normal; }
+.close { border:0; background:#e8dfcf; color:#263b31; border-radius:50%; width:34px; height:34px; cursor:pointer; font-size:21px; }
+.caption { text-align:center; font:12px Arial,sans-serif; color:#607064; margin:12px 0 2px; }
+@media (min-width:700px) { .calendar { grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; } .door { min-height:145px; } }
+@media (max-width:390px) { .calendar { gap:8px; } .door { min-height:100px; } .door-label { font-size:8px; } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="kicker">A little December surprise</div>
+    <h1>24 Days of Memories</h1>
+    <p class="subtitle">A little picture behind every door. Pick a date to open it.</p>
+    <div class="rule"></div>
+  </header>
+  <section class="calendar" id="calendar" aria-label="Advent calendar"></section>
+  <p class="note" id="progress">24 little surprises, ready to open.</p>
+  <footer>Made just for you · December</footer>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="dialog">
+    <div class="dialog-top">
+      <h2 class="dialog-title" id="modalTitle">Day 1</h2>
+      <button class="close" id="close" aria-label="Close">×</button>
+    </div>
+    <img class="photo" id="photo" alt="A memory from the advent calendar">
+    <p class="caption" id="caption">A little memory for your day.</p>
+  </div>
+</div>
+
+<script>
+const photos = ["PLACEHOLDER"];
+const order = [0, 3, 1, 5, 2, 4, 2, 0, 4, 1, 3, 5, 1, 4, 0, 2, 5, 3, 4, 2, 1, 5, 3, 0];
+const calendar = document.getElementById('calendar');
+const modal = document.getElementById('modal');
+const photo = document.getElementById('photo');
+const title = document.getElementById('modalTitle');
+const progress = document.getElementById('progress');
+const opened = new Set(JSON.parse(localStorage.getItem('memoryCalendarOpened') || '[]'));
+
+function updateProgress() {
+  progress.textContent = opened.size === 1
+    ? '1 of 24 doors opened. More memories are waiting.'
+    : `${opened.size} of 24 doors opened. More memories are waiting.`;
+}
+for (let day = 1; day <= 24; day++) {
+  const button = document.createElement('button');
+  button.className = 'door' + (opened.has(day) ? ' opened' : '');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Open day ${day}`);
+  button.innerHTML = `<span class="sparkle">✦</span><span class="number">${day}</span><span class="door-label">${opened.has(day) ? 'Opened' : 'Open me'}</span>`;
+  button.addEventListener('click', () => {
+    opened.add(day);
+    localStorage.setItem('memoryCalendarOpened', JSON.stringify([...opened]));
+    button.classList.add('opened', 'opening');
+    button.querySelector('.door-label').textContent = 'Opened';
+    title.textContent = `Day ${day}`;
+    photo.src = photos[order[day - 1]];
+    photo.alt = `Photo revealed behind day ${day}`;
+    const jokes = [
+      'Officially more exciting than another pair of socks.',
+      'A premium-grade festive reveal. You are welcome.',
+      'The elves have reviewed this photo. Five stars.',
+      'No refunds. The memory is yours now.',
+      'A rare festive artefact. Please act normal.',
+      'This door was inspected by absolutely no one.',
+      'The Christmas committee has approved this content.',
+      'You opened a door. Somewhere, a reindeer got promoted.',
+      'Luxury wrapping. Questionable elf management.',
+      'A little joy, with absolutely no assembly required.',
+      'The North Pole called. They want their photographer back.',
+      'Congratulations. Your curiosity has been rewarded.'
+    ];
+    document.getElementById('caption').textContent = jokes[(day - 1) % jokes.length];
+    setTimeout(() => button.classList.remove('opening'), 800);
+    modal.classList.add('show');
+    burstConfetti();
+    document.getElementById('close').focus();
+    updateProgress();
+  });
+  calendar.appendChild(button);
+}
+function burstConfetti() {
+  const symbols = ['✦','✧','●','◆'];
+  for (let i = 0; i < 34; i++) {
+    const bit = document.createElement('span');
+    bit.className = 'confetti';
+    bit.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    bit.style.left = Math.random() * 100 + 'vw';
+    bit.style.color = ['#f2cb78','#fff2d1','#b84b55','#76a88a','#d8e6e0'][Math.floor(Math.random() * 5)];
+    bit.style.setProperty('--fall', (1.7 + Math.random() * 1.8) + 's');
+    bit.style.setProperty('--drift', ((Math.random() - .5) * 180) + 'px');
+    bit.style.fontSize = (8 + Math.random() * 12) + 'px';
+    document.body.appendChild(bit);
+    setTimeout(() => bit.remove(), 3900);
+  }
+}
+function closeModal() {
+  modal.classList.remove('show');
+}
+document.getElementById('close').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+updateProgress();
+</script>
+</body>
+</html>
